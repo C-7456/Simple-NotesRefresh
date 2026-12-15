@@ -1,0 +1,64 @@
+name: Build fdroid
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Build type"
+        type: choice
+        options: [Debug, Release]
+        default: Debug
+
+env:
+  # Set to "newer/Simple-Notes-6.17.0" if the 6.17.0 project is not at the repo root
+  PROJECT_DIR: "."
+  # Tag pushes build Release, manual runs use the input, everything else builds Debug
+  BUILD_TYPE: ${{ inputs.build_type || (startsWith(github.ref, 'refs/tags/v') && 'Release') || 'Debug' }}
+  HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_DIR }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'   # AGP 8.1 requires 17
+
+      # Caches ~/.gradle, including the jitpack-built commons artifact
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Set up release signing
+        if: env.BUILD_TYPE == 'Release' && env.HAS_KEYSTORE == 'true'
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.jks
+          printf '%s\n' \
+            "storeFile=../release.jks" \
+            "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" \
+            "keyAlias=${{ secrets.KEY_ALIAS }}" \
+            "keyPassword=${{ secrets.KEY_PASSWORD }}" > keystore.properties
+
+      # AGP auto-provisions the Android SDK on hosted runners
+      - name: Build fdroid ${{ env.BUILD_TYPE }}
+        run: ./gradlew :app:assembleFdroid${{ env.BUILD_TYPE }} --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: notes-fdroid-${{ env.BUILD_TYPE }}
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/fdroid/**/*.apk
+          if-no-files-found: error
