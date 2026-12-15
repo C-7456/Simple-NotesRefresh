@@ -95,11 +95,21 @@ android {
     }
 }
 
+// NEW: com.github.duolingo:rtl-viewpager can no longer be resolved from JitPack.
+// Skip the transitive download from Simple-Commons; the RtlViewPager source is
+// vendored into this module instead (see src/main/java/com/duolingo/open/rtlviewpager).
+configurations.configureEach {
+    exclude(group = "com.github.duolingo", module = "rtl-viewpager")
+}
+
 dependencies {
     implementation(libs.simple.tools.commons)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.documentfile)
     implementation(libs.kotlinx.serialization.json)
+
+    // NEW: RtlViewPager is built on top of AndroidX ViewPager
+    implementation("androidx.viewpager:viewpager:1.0.0")
 
     implementation(libs.bundles.room)
     ksp(libs.androidx.room.compiler)
