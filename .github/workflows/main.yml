@@ -30,6 +30,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      
+      - name: Check vendored RtlViewPager
+        run: |
+          find . -name 'RtlViewPager.java' -not -path './build/*'
+          grep -rn '^package' $(find . -name 'RtlViewPager.java' -not -path './build/*') || echo "RtlViewPager.java NOT FOUND"
 
       - uses: actions/setup-java@v4
         with:
