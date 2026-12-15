@@ -33,9 +33,12 @@ jobs:
       
       - name: Check vendored RtlViewPager
         run: |
-          find . -name 'RtlViewPager.java' -not -path './build/*'
-          grep -rn '^package' $(find . -name 'RtlViewPager.java' -not -path './build/*') || echo "RtlViewPager.java NOT FOUND"
-
+          dir=app/src/main/java/com/duolingo/open/rtlviewpager
+          ls -la "$dir" || { echo "::error::$dir does not exist"; exit 1; }
+          for f in RtlViewPager.java DelegatingPagerAdapter.java; do
+            test -f "$dir/$f" || { echo "::error::$f missing in $dir"; exit 1; }
+            echo "== $f"; grep -m1 '^package' "$dir/$f"
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
