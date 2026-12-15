@@ -107,9 +107,10 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.documentfile)
     implementation(libs.kotlinx.serialization.json)
-
+    
     // NEW: RtlViewPager is built on top of AndroidX ViewPager
-    implementation("androidx.viewpager:viewpager:1.0.0")
+    implementation(project(":rtl-viewpager"))
+    
 
     implementation(libs.bundles.room)
     ksp(libs.androidx.room.compiler)
